@@ -27,6 +27,7 @@ const REALTIME: PipelineProfile = { sampleRate: 24000, sendChunkSamples: 2400 };
 const PIPELINES: Record<CallPipeline, PipelineProfile> = {
   OpenAiRealtime_2_1: REALTIME,
   GeminiLive: REALTIME,
+  AzureVoiceLive: REALTIME,
   Unknown: REALTIME,
 };
 
@@ -90,6 +91,8 @@ export class LiveVoiceCall {
      *  dials. Feedback is the only one so far: the row exists before the call, and the agent is
      *  handed its id rather than working out who it is talking to. */
     private readonly callId: number | null = null,
+    /** Voice Live only: which Azure voice, and how fast it speaks (0.5–1.5). */
+    private readonly voiceLive: { voice: string; rate: number } | null = null,
   ) {
     this.profile = PIPELINES[pipeline];
   }
@@ -117,6 +120,9 @@ export class LiveVoiceCall {
     const socket = new WebSocket(
       `${wsBaseUrl}/voice/live-call?pipeline=${this.pipeline}&module=${this.module}` +
         (this.callId === null ? "" : `&callId=${this.callId}`) +
+        (this.voiceLive === null
+          ? ""
+          : `&voice=${encodeURIComponent(this.voiceLive.voice)}&rate=${this.voiceLive.rate}`) +
         `&access_token=${encodeURIComponent(this.token)}`,
     );
     socket.binaryType = "arraybuffer";

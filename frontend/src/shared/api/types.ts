@@ -38,18 +38,21 @@ export type EscalationStatus = "Ringing" | "Connected" | "Abandoned";
 export type CallPipeline =
   | "Unknown"
   | "OpenAiRealtime_2_1"
-  | "GeminiLive";
+  | "GeminiLive"
+  | "AzureVoiceLive";
 
 /** The pipelines this front end offers and reports on. The first is the default.
  *
- * Both again. OpenAI realtime was taken out on 2026-10-11 as an option nobody chose; it came
- * back so the two can be compared on the same call, and because it is still the best of the two
- * at Azerbaijani. Gemini stays first, so a caller who picks nothing gets the cheaper one.
+ * All three, so they can be compared on the same call. OpenAI realtime was taken out on
+ * 2026-10-11 as an option nobody chose and came back for that comparison; Azure Voice Live is
+ * the OpenAI model with Azure's audio processing and voice around it, added after it handled
+ * Azerbaijani well in the Foundry playground. Gemini stays first, so a caller who picks nothing
+ * gets the cheapest.
  *
  * The picker, the call-log filter and the spend-by-pipeline table all read this array and
  * appear only while it has more than one entry. Feedback is Gemini-only by design and has its
  * own call page, so it is unaffected. */
-export const CALL_PIPELINES: CallPipeline[] = ["GeminiLive", "OpenAiRealtime_2_1"];
+export const CALL_PIPELINES: CallPipeline[] = ["GeminiLive", "OpenAiRealtime_2_1", "AzureVoiceLive"];
 
 // ---- Auth ----
 export interface LoginRequest {

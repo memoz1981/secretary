@@ -5,8 +5,8 @@ import { useAuth } from "@/shared/auth/AuthContext";
 import { useBusinessShell } from "@/shared/lib/appShellProps";
 import { useLanguage } from "@/shared/i18n/LanguageContext";
 import { LiveVoiceCall, type LiveCallStatus } from "@/shared/lib/liveVoiceCall";
-import { CALL_PIPELINES, type CallPipeline, type Module } from "@/shared/api/types";
-import { PIPELINE_INFO } from "@/shared/lib/pipelines";
+import { type Module } from "@/shared/api/types";
+import { CALL_CHOICES } from "@/shared/lib/pipelines";
 import { AgentAvatar } from "@/shared/components/AgentAvatar";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
@@ -26,11 +26,11 @@ export function LiveCallPage({ module }: { module: Module }) {
   const [status, setStatus] = useState<PageStatus>("idle");
   const [micDenied, setMicDenied] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  // ⚠ The first offered pipeline, not a name written here. It said "OpenAiRealtime_2_1", which
-  // was invisible while a picker sat next to it — and became every call the moment the picker
-  // was hidden for having only one option. A default that does not follow the list is a default
-  // that outlives the list.
-  const [pipeline, setPipeline] = useState<CallPipeline>(CALL_PIPELINES[0]);
+  // ⚠ The first offered choice, not a name written here — a default that does not follow the
+  // list is a default that outlives the list.
+  const [choiceId, setChoiceId] = useState(CALL_CHOICES[0].id);
+  const [rate, setRate] = useState(1);
+  const choice = CALL_CHOICES.find((c) => c.id === choiceId) ?? CALL_CHOICES[0];
   const callRef = useRef<LiveVoiceCall | null>(null);
 
   const inCall = status === "in-call";
@@ -61,8 +61,10 @@ export function LiveCallPage({ module }: { module: Module }) {
           if (next === "ended" || next === "error") callRef.current = null;
         },
       },
-      pipeline,
+      choice.pipeline,
       module,
+      null,
+      choice.voice ? { voice: choice.voice, rate } : null,
     );
     callRef.current = call;
     try {
@@ -88,10 +90,9 @@ export function LiveCallPage({ module }: { module: Module }) {
     error: micDenied ? t("callMicDenied") : t("callFailed"),
   };
 
-  // One pipeline is not a choice. Everything that exists to compare them — the picker here, the
-  // filter on the call log, the spend breakdown on the dashboard — is hidden
-  // while there is only one, and comes back on its own if CALL_PIPELINES grows again.
-  const comparingPipelines = CALL_PIPELINES.length > 1;
+  // Locked while a call is up — the sample rate is fixed when the audio context opens, so
+  // switching mid-call would send the wrong rate, and voice and speed are set once per session.
+  const locked = status === "connecting" || inCall;
 
   return (
     <AppShell {...shell}>
@@ -107,32 +108,36 @@ export function LiveCallPage({ module }: { module: Module }) {
         </div>
 
         <div className="call-controls">
-          {/* Which pipeline answers. Locked while a call is up — the sample rate is fixed when
-              the audio context opens, so switching mid-call would send the wrong rate and the
-              agent would still transcribe *something*, which is worse than failing outright.
+          {/* Which pipeline answers, and on Voice Live with which Azure voice. One dropdown
+              rather than a toggle per axis: these are the combinations worth comparing, not a
+              grid of every model against every voice. */}
+          <label className="filter-field">
+            <span className="label">{t("callPipeline")}</span>
+            <select value={choiceId} disabled={locked} onChange={(e) => setChoiceId(e.target.value)}>
+              {CALL_CHOICES.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
-              Absent entirely while there is only one: a picker with a single option is a
-              decision presented as a question. */}
-          {comparingPipelines && (
-          <div className="view-toggle" aria-label={t("callPipeline")}>
-            {CALL_PIPELINES.map((option) => {
-              // Locked while a call is up, and permanently for an option the server will
-              // refuse — it still shows, so the roadmap is visible.
-              const locked = status === "connecting" || inCall || !PIPELINE_INFO[option].enabled;
-              return (
-                <span
-                  key={option}
-                  className={[pipeline === option ? "active" : "", locked ? "disabled" : ""].filter(Boolean).join(" ")}
-                  onClick={() => {
-                    if (!locked) setPipeline(option);
-                  }}
-                >
-                  {PIPELINE_INFO[option].short}
-                </span>
-              );
-            })}
-          </div>
-          )}
+          {/* Only Azure voices take a speaking rate, so the control is live only for them —
+              shown either way, so the page does not change shape between choices. */}
+          <label className="filter-field">
+            <span className="label">
+              {t("callSpeed")} · {rate.toFixed(2)}×
+            </span>
+            <input
+              type="range"
+              min={0.5}
+              max={1.5}
+              step={0.05}
+              value={rate}
+              disabled={locked || !choice.voice}
+              onChange={(e) => setRate(Number(e.target.value))}
+            />
+          </label>
 
           <CallButton
             inCall={inCall}

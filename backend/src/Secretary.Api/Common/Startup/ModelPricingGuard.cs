@@ -19,7 +19,15 @@ public static class ModelPricingGuard
         // its own. Both are checked, because an unpriced one records every call it serves as
         // free — and the whole point of running two is comparing what they cost.
         Require(pricing, configuration.GetSection("OpenAiRealtime")["Model"], "OpenAI realtime model");
-        Require(pricing, configuration.GetSection("GeminiLive")["Model"], "Gemini Live model");
+
+        // Both Gemini backends, since either can be switched on by a flag. These read the old
+        // flat GeminiLive:Model until the AI Studio / Vertex split, and checked nothing after it.
+        Require(pricing, configuration.GetSection("GeminiLive:AiStudio")["Model"], "Gemini Live (AI Studio) model");
+        Require(pricing, configuration.GetSection("GeminiLive:Vertex")["Model"], "Gemini Live (Vertex) model");
+
+        // Recorded under a prefix — see VoiceLiveRealtimeSession.Model.
+        var voiceLiveModel = configuration.GetSection("VoiceLive")["Model"];
+        Require(pricing, string.IsNullOrWhiteSpace(voiceLiveModel) ? null : $"voicelive/{voiceLiveModel}", "Voice Live model");
     }
 
     private static void Require(ModelPricingOptions? pricing, string? model, string description)

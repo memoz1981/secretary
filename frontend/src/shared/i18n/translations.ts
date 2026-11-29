@@ -335,6 +335,7 @@ export const translations = {
   // ---- Live call page ----
   agentRole: { az: "Rəqəmsal köməkçi", ru: "Цифровой ассистент", en: "Digital assistant" },
   callPipeline: { az: "Rejim", ru: "Режим", en: "Mode" },
+  callSpeed: { az: "Danışıq sürəti", ru: "Скорость речи", en: "Speaking speed" },
   callHint: {
     az: "Telefon düyməsini basın — Lamiya cavab verəcək. Mikrofonunuza icazə tələb olunacaq.",
     ru: "Нажмите кнопку телефона — Лямия ответит. Понадобится доступ к микрофону.",

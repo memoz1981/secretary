@@ -41,6 +41,14 @@ public static class VoicePipelineCatalog
             // own GeminiLive Model setting. Named here, it overrode the configuration and
             // switching backend would have kept asking for a model the backend lacks.
             RealtimeModel: null),
+
+        // The OpenAI model with Azure's audio processing around it — so it reads the OpenAI
+        // instructions, and the model comes from VoiceLive:Model.
+        new(
+            CallPipeline.AzureVoiceLive,
+            "Azure · Voice Live",
+            ProviderKey: "openai",
+            RealtimeModel: null),
     ];
 
     public static IEnumerable<Entry> Dialable => All.Where(entry => entry.Enabled);

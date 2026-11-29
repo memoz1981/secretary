@@ -51,4 +51,10 @@ public enum CallPipeline
     /// per call as AgentModel; a version here was wrong the first time the model changed.
     /// Stored as its number, so the rename from GeminiLive_3_1 touched no data.</summary>
     GeminiLive = 2,
+
+    /// <summary>Azure Speech Voice Live on a Foundry resource: gpt-realtime with Azure's noise
+    /// suppression, echo cancellation, speech recognition and an Azure neural voice around it.
+    /// Added because Azerbaijani sounded right in the Foundry playground where it had not on
+    /// either of the other two.</summary>
+    AzureVoiceLive = 3,
 }

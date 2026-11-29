@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Secretary.Agents;
 using Secretary.Agents.Realtime;
@@ -15,11 +16,13 @@ using Secretary.Application.Abstractions;
 using Secretary.Application.Pricing;
 using Secretary.Domain.Enums;
 using Secretary.Infrastructure;
+using Secretary.Voice.Azure;
 using Secretary.Voice.Google;
 using Secretary.Voice.OpenAi;
 using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -89,6 +92,7 @@ builder.Services.AddAgents(builder.Configuration);
 // so adding one never edits a switch statement.
 builder.Services.AddOpenAiRealtime(builder.Configuration);
 builder.Services.AddGeminiLive(builder.Configuration);
+builder.Services.AddAzureVoiceLive(builder.Configuration);
 
 // What every call costs is tracked, not estimated — see backend/README.md, "What a call costs".
 builder.Services.Configure<ModelPricingOptions>(builder.Configuration.GetSection(ModelPricingOptions.SectionName));
@@ -277,6 +281,33 @@ app.MapMethods("/voice/live-call", new[] { HttpMethods.Get, HttpMethods.Connect 
         await context.Response.WriteAsync(
             $"The {module} line runs on {string.Join(", ", supported)} only.");
         return;
+    }
+
+    // Voice Live takes a voice and a speaking rate from the Call page. Both are checked here, not
+    // trusted: the voice against the configured allowlist, the rate against Azure's range.
+    if (requested.Pipeline == CallPipeline.AzureVoiceLive)
+    {
+        var voiceLive = context.RequestServices.GetRequiredService<IOptions<VoiceLiveOptions>>().Value;
+        var choice = context.RequestServices.GetRequiredService<VoiceLiveCallChoice>();
+
+        var voice = context.Request.Query["voice"].ToString();
+        if (!string.IsNullOrWhiteSpace(voice))
+        {
+            if (!voiceLive.Voices.Contains(voice, StringComparer.Ordinal))
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsync($"Voice '{voice}' is not offered.");
+                return;
+            }
+
+            choice.Voice = voice;
+        }
+
+        if (double.TryParse(
+                context.Request.Query["rate"], NumberStyles.Float, CultureInfo.InvariantCulture, out var rate))
+        {
+            choice.Rate = Math.Clamp(rate, VoiceLiveOptions.MinRate, VoiceLiveOptions.MaxRate);
+        }
     }
 
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
