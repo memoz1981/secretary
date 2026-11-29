@@ -16,6 +16,12 @@ the same with an older build. Only builds of `main` can be released — the rele
 | Database | Azure SQL `sql-sekretar-prod` / `secretary` — Basic | Austria East |
 | Frontend | Static Web App `sekretar-web` — Free | East US 2 (served from the global edge) |
 | Logs | Application Insights, created with the web app | Austria East |
+| DNS | DNS zone `sekretar.az` | global |
+
+Addresses: the frontend at `https://sekretar.az` (and `www`), the API at `https://api.sekretar.az`,
+both with free managed certificates. DNS for `sekretar.az` is the Azure DNS zone of that name —
+the registrar, smarthost.az, points the domain at its four name servers. The default
+`*.azurewebsites.net` and `*.azurestaticapps.net` addresses keep working beside them.
 
 All of it is in resource group `rg-sekretar-prod`. Austria East and East US 2 are where a new
 Pay-As-You-Go subscription was allowed to create SQL and Static Web Apps; Germany West Central

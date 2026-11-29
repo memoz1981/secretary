@@ -17,8 +17,8 @@ variables:
   nodeVersion: 20.x
 
   # ⚠ Baked into the frontend at build time — Vite inlines it, so changing it means rebuilding.
-  # The web app's default domain until api.sekretar.az exists.
-  apiBaseUrl: https://sekretar-prod-hxdtafa8b4cwgha3.austriaeast-01.azurewebsites.net
+  # The API's custom domain; the web app's default domain keeps working beside it.
+  apiBaseUrl: https://api.sekretar.az
 
 stages:
   - stage: Build
