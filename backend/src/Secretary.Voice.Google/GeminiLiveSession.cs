@@ -157,10 +157,12 @@ public sealed class GeminiLiveSession : IRealtimeSession
                 },
             },
 
-            // A caller hears deliberation as dead air. Off by default — see the option.
-            // ⚠ AI Studio only. Vertex refuses the whole session for a project not allowlisted to
-            // set the thinking level, so there the model keeps its own default.
-            ThinkingConfig = _useVertexAi ? null : new ThinkingConfig { ThinkingBudget = _options.ThinkingBudgetTokens },
+            // ⚠ No ThinkingConfig, on either backend, and not for want of trying. Thinking is what
+            // a caller hears as dead air — a turn needing a decision once took 8.3 s against 1.2 s
+            // for one that did not — so it used to be switched off with a budget of zero. Gemini 3
+            // Live refuses every form of it: "Thinking budget is not supported for this model",
+            // then the same for ThinkingLevel, each closing the session before it starts; Vertex
+            // refuses both for a project not allowlisted. The model keeps its own default.
 
             MaxOutputTokens = _options.MaxOutputTokens,
         };

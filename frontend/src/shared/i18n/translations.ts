@@ -335,14 +335,6 @@ export const translations = {
   // ---- Live call page ----
   agentRole: { az: "Rəqəmsal köməkçi", ru: "Цифровой ассистент", en: "Digital assistant" },
   callPipeline: { az: "Rejim", ru: "Режим", en: "Mode" },
-  callPipelineLegend: { az: "Rejimlər — izah", ru: "Режимы — пояснение", en: "Modes — explained" },
-  callPipelineWhat: { az: "Nədir", ru: "Что это", en: "What it is" },
-  callPipelineTradeOff: { az: "Güzəşt", ru: "Компромисс", en: "Trade-off" },
-  callPipelineNote: {
-    az: "Zəng zamanı rejimi dəyişmək olmaz — səs tezliyi zəngin əvvəlində təyin olunur. Hər zəngin rejimi jurnalda saxlanılır.",
-    ru: "Во время звонка режим менять нельзя — частота дискретизации задаётся в начале. Режим каждого звонка сохраняется в журнале.",
-    en: "The mode cannot be changed mid-call — the sample rate is fixed when the call starts. Each call's mode is kept in the log.",
-  },
   callHint: {
     az: "Telefon düyməsini basın — Lamiya cavab verəcək. Mikrofonunuza icazə tələb olunacaq.",
     ru: "Нажмите кнопку телефона — Лямия ответит. Понадобится доступ к микрофону.",
