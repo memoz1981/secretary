@@ -1,0 +1,133 @@
+# Build, test and deploy sekretar.az.
+#
+# Every run builds and tests both halves. Only a run on main deploys: the API to the App Service,
+# the frontend to the Static Web App. PR runs come from the branch policy on main (Build
+# validation), not from a `pr:` block — Azure Repos ignores that block.
+#
+# Set up once in Azure DevOps (see design/deployment.md):
+#   - service connection `sekretar-azure` (Azure Resource Manager, scoped to rg-sekretar-prod)
+#   - secret pipeline variable `SWA_DEPLOYMENT_TOKEN` (Static Web App → Manage deployment token)
+
+trigger:
+  branches:
+    include: [main]
+
+variables:
+  buildConfiguration: Release
+  dotnetVersion: 10.x
+  nodeVersion: 20.x
+
+  # ⚠ Baked into the frontend at build time — Vite inlines it, so changing it means rebuilding.
+  # The web app's default domain until api.sekretar.az exists.
+  apiBaseUrl: https://sekretar-prod.azurewebsites.net
+
+  azureSubscription: sekretar-azure
+  webAppName: sekretar-prod
+
+stages:
+  - stage: Build
+    jobs:
+      - job: Api
+        displayName: API — build, test, publish
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UseDotNet@2
+            displayName: .NET SDK $(dotnetVersion)
+            inputs:
+              packageType: sdk
+              version: $(dotnetVersion)
+
+          - script: dotnet restore Secretary.slnx
+            displayName: Restore
+
+          - script: dotnet build Secretary.slnx -c $(buildConfiguration) --no-restore
+            displayName: Build
+
+          - task: DotNetCoreCLI@2
+            displayName: Test
+            inputs:
+              command: test
+              projects: Secretary.slnx
+              arguments: -c $(buildConfiguration) --no-build
+              publishTestResults: true
+
+          - script: >
+              dotnet publish backend/src/Secretary.Api/Secretary.Api.csproj
+              -c $(buildConfiguration) --no-build
+              -o $(Build.ArtifactStagingDirectory)/api
+            displayName: Publish API
+
+          # The schema change this build carries, as a script that is safe to run on any
+          # database whatever it already has. Applied by hand for now — see design/deployment.md.
+          - script: |
+              dotnet tool install --global dotnet-ef --version "10.*"
+              dotnet ef migrations script --idempotent \
+                -p backend/src/Secretary.Infrastructure -s backend/src/Secretary.Api \
+                --configuration $(buildConfiguration) --no-build \
+                -o $(Build.ArtifactStagingDirectory)/sql/migrations.sql
+            displayName: Migration script
+
+          - publish: $(Build.ArtifactStagingDirectory)/api
+            artifact: api
+          - publish: $(Build.ArtifactStagingDirectory)/sql
+            artifact: sql
+
+      - job: Web
+        displayName: Frontend — typecheck, build
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: NodeTool@0
+            displayName: Node $(nodeVersion)
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          - script: npm ci
+            workingDirectory: frontend
+            displayName: Install
+
+          - script: npx tsc -b --noEmit
+            workingDirectory: frontend
+            displayName: Typecheck
+
+          - script: npm run build
+            workingDirectory: frontend
+            displayName: Build
+            env:
+              VITE_API_BASE_URL: $(apiBaseUrl)
+
+          - publish: frontend/dist
+            artifact: web
+
+  - stage: Deploy
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      # A deployment job against an environment, so a run on main shows up under Environments
+      # with its history — and an approval can be added there later without touching this file.
+      - deployment: Production
+        environment: production
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureWebApp@1
+                  displayName: API → App Service
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appType: webAppLinux
+                    appName: $(webAppName)
+                    package: $(Pipeline.Workspace)/api
+                    runtimeStack: DOTNETCORE|10.0
+                    startUpCommand: dotnet Secretary.Api.dll
+
+                - task: AzureStaticWebApp@0
+                  displayName: Frontend → Static Web App
+                  inputs:
+                    workingDirectory: $(Pipeline.Workspace)/web
+                    app_location: /
+                    skip_app_build: true
+                    azure_static_web_apps_api_token: $(SWA_DEPLOYMENT_TOKEN)
