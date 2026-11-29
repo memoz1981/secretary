@@ -1,0 +1,97 @@
+# Build — sekretar.az. Pipeline name in Azure DevOps: sekretar-build.
+#
+# Builds and tests both halves and keeps what a release needs as artifacts: `api` (the published
+# API), `web` (the built frontend) and `sql` (an idempotent migration script). It deploys nothing
+# and touches no database; releasing a build is release.yml, run by hand.
+#
+# Runs on every push to main. PR runs come from the branch policy on main (Build validation), not
+# from a `pr:` block — Azure Repos ignores that block. See design/deployment.md for the setup.
+
+trigger:
+  branches:
+    include: [main]
+
+variables:
+  buildConfiguration: Release
+  dotnetVersion: 10.x
+  nodeVersion: 20.x
+
+  # ⚠ Baked into the frontend at build time — Vite inlines it, so changing it means rebuilding.
+  # The web app's default domain until api.sekretar.az exists.
+  apiBaseUrl: https://sekretar-prod-hxdtafa8b4cwgha3.austriaeast-01.azurewebsites.net
+
+stages:
+  - stage: Build
+    jobs:
+      - job: Api
+        displayName: API — build, test, publish
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UseDotNet@2
+            displayName: .NET SDK $(dotnetVersion)
+            inputs:
+              packageType: sdk
+              version: $(dotnetVersion)
+
+          - script: dotnet restore Secretary.slnx
+            displayName: Restore
+
+          - script: dotnet build Secretary.slnx -c $(buildConfiguration) --no-restore
+            displayName: Build
+
+          - task: DotNetCoreCLI@2
+            displayName: Test
+            inputs:
+              command: test
+              projects: Secretary.slnx
+              arguments: -c $(buildConfiguration) --no-build
+              publishTestResults: true
+
+          - script: >
+              dotnet publish backend/src/Secretary.Api/Secretary.Api.csproj
+              -c $(buildConfiguration) --no-build
+              -o $(Build.ArtifactStagingDirectory)/api
+            displayName: Publish API
+
+          # The schema change this build carries, as a script that is safe to run on any
+          # database whatever it already has. Applied by hand for now — see design/deployment.md.
+          - script: |
+              dotnet tool install --global dotnet-ef --version "10.*"
+              dotnet ef migrations script --idempotent \
+                -p backend/src/Secretary.Infrastructure -s backend/src/Secretary.Api \
+                --configuration $(buildConfiguration) --no-build \
+                -o $(Build.ArtifactStagingDirectory)/sql/migrations.sql
+            displayName: Migration script
+
+          - publish: $(Build.ArtifactStagingDirectory)/api
+            artifact: api
+          - publish: $(Build.ArtifactStagingDirectory)/sql
+            artifact: sql
+
+      - job: Web
+        displayName: Frontend — typecheck, build
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: NodeTool@0
+            displayName: Node $(nodeVersion)
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          - script: npm ci
+            workingDirectory: frontend
+            displayName: Install
+
+          - script: npx tsc -b --noEmit
+            workingDirectory: frontend
+            displayName: Typecheck
+
+          - script: npm run build
+            workingDirectory: frontend
+            displayName: Build
+            env:
+              VITE_API_BASE_URL: $(apiBaseUrl)
+
+          - publish: frontend/dist
+            artifact: web

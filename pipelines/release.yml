@@ -1,0 +1,69 @@
+# Release — sekretar.az. Pipeline name in Azure DevOps: sekretar-release.
+#
+# Run by hand only. It deploys one build of sekretar-build exactly as built — nothing is compiled
+# here, so what was tested is what ships. Pick the build under "Resources" when you click Run; the
+# default is the latest successful one. Rolling back is the same click with an older build.
+#
+# ⚠ It does not touch the database. Apply that build's `sql/migrations.sql` in SSMS first, if the
+# build carries a migration (see design/deployment.md).
+
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: build
+      source: sekretar-build
+      trigger: none
+
+variables:
+  azureSubscription: sekretar-azure
+  webAppName: sekretar-prod
+  # SWA_DEPLOYMENT_TOKEN: secret variable on this pipeline, not in this file.
+
+stages:
+  - stage: Release
+    jobs:
+      # A deployment job against an environment, so every release is listed under Environments
+      # with the build it shipped — and an approval can be added there without touching this file.
+      - deployment: Production
+        displayName: Production
+        environment: production
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # Only main reaches production. A branch build is for checking a PR, and
+                # releasing one by picking it in the run dialog is too easy a mistake to allow.
+                - script: |
+                    echo "Releasing sekretar-build $(resources.pipeline.build.runName) from $(resources.pipeline.build.sourceBranch)"
+                    if [ "$(resources.pipeline.build.sourceBranch)" != "refs/heads/main" ]; then
+                      echo "##vso[task.logissue type=error]Only builds of main are released."
+                      exit 1
+                    fi
+                  displayName: Check the build is from main
+
+                - download: build
+                  artifact: api
+                - download: build
+                  artifact: web
+
+                - task: AzureWebApp@1
+                  displayName: API → App Service
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appType: webAppLinux
+                    appName: $(webAppName)
+                    package: $(Pipeline.Workspace)/build/api
+                    runtimeStack: DOTNETCORE|10.0
+                    startUpCommand: dotnet Secretary.Api.dll
+
+                - task: AzureStaticWebApp@0
+                  displayName: Frontend → Static Web App
+                  inputs:
+                    workingDirectory: $(Pipeline.Workspace)/build/web
+                    app_location: /
+                    skip_app_build: true
+                    azure_static_web_apps_api_token: $(SWA_DEPLOYMENT_TOKEN)
