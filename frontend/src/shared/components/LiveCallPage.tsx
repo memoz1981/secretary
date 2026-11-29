@@ -7,7 +7,6 @@ import { useLanguage } from "@/shared/i18n/LanguageContext";
 import { LiveVoiceCall, type LiveCallStatus } from "@/shared/lib/liveVoiceCall";
 import { CALL_PIPELINES, type CallPipeline, type Module } from "@/shared/api/types";
 import { PIPELINE_INFO } from "@/shared/lib/pipelines";
-import { Card } from "@/shared/components/Card";
 import { AgentAvatar } from "@/shared/components/AgentAvatar";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
@@ -22,7 +21,7 @@ type PageStatus = "idle" | LiveCallStatus;
  * route and passes its own module here. A real caller never chooses; they dial a number. */
 export function LiveCallPage({ module }: { module: Module }) {
   const { token } = useAuth();
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const shell = useBusinessShell();
   const [status, setStatus] = useState<PageStatus>("idle");
   const [micDenied, setMicDenied] = useState(false);
@@ -90,14 +89,14 @@ export function LiveCallPage({ module }: { module: Module }) {
   };
 
   // One pipeline is not a choice. Everything that exists to compare them — the picker here, the
-  // legend below, the filter on the call log, the spend breakdown on the dashboard — is hidden
+  // filter on the call log, the spend breakdown on the dashboard — is hidden
   // while there is only one, and comes back on its own if CALL_PIPELINES grows again.
   const comparingPipelines = CALL_PIPELINES.length > 1;
 
   return (
     <AppShell {...shell}>
       {/* Identity left, controls right — a single band across the top rather than a centred
-          column, so the legend below stays on the same screen without scrolling. */}
+          column. */}
       <div className="call-layout">
         {/* Who you are calling. The agent has a name and a voice already; giving it a face
             makes this read as a person to reach rather than a feature to trigger. */}
@@ -151,44 +150,6 @@ export function LiveCallPage({ module }: { module: Module }) {
         </div>
       </div>
 
-      {/* The legend. Here rather than in a wiki because the trade-off has to be visible at the
-          moment of choosing — and gone when there is no choosing to do: a comparison table with
-          one row compares nothing. */}
-      {comparingPipelines && (
-      <Card>
-        <h2>{t("callPipelineLegend")}</h2>
-        <div className="table-scroll">
-          <table className="data striped" style={{ marginTop: "var(--space-3)" }}>
-            <thead>
-              <tr>
-                <th>{t("callPipeline")}</th>
-                <th>{t("callPipelineWhat")}</th>
-                <th>{t("callPipelineTradeOff")}</th>
-                <th style={{ whiteSpace: "nowrap" }}>{t("costPerMinute")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CALL_PIPELINES.map((option) => {
-                const info = PIPELINE_INFO[option];
-                return (
-                  <tr key={option} className={pipeline === option ? "selected" : ""}>
-                    <td style={{ whiteSpace: "nowrap" }}>{info.short}</td>
-                    <td>{info.what[language]}</td>
-                    <td>{info.tradeOff[language]}</td>
-                    <td className="mono" style={{ whiteSpace: "nowrap" }}>
-                      {info.costPerMinute}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="note" style={{ marginTop: "var(--space-3)" }}>
-          {t("callPipelineNote")}
-        </div>
-      </Card>
-      )}
     </AppShell>
   );
 }
