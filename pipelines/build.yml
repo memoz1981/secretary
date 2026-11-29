@@ -1,12 +1,11 @@
-# Build, test and deploy sekretar.az.
+# Build — sekretar.az. Pipeline name in Azure DevOps: sekretar-build.
 #
-# Every run builds and tests both halves. Only a run on main deploys: the API to the App Service,
-# the frontend to the Static Web App. PR runs come from the branch policy on main (Build
-# validation), not from a `pr:` block — Azure Repos ignores that block.
+# Builds and tests both halves and keeps what a release needs as artifacts: `api` (the published
+# API), `web` (the built frontend) and `sql` (an idempotent migration script). It deploys nothing
+# and touches no database; releasing a build is release.yml, run by hand.
 #
-# Set up once in Azure DevOps (see design/deployment.md):
-#   - service connection `sekretar-azure` (Azure Resource Manager, scoped to rg-sekretar-prod)
-#   - secret pipeline variable `SWA_DEPLOYMENT_TOKEN` (Static Web App → Manage deployment token)
+# Runs on every push to main. PR runs come from the branch policy on main (Build validation), not
+# from a `pr:` block — Azure Repos ignores that block. See design/deployment.md for the setup.
 
 trigger:
   branches:
@@ -20,9 +19,6 @@ variables:
   # ⚠ Baked into the frontend at build time — Vite inlines it, so changing it means rebuilding.
   # The web app's default domain until api.sekretar.az exists.
   apiBaseUrl: https://sekretar-prod.azurewebsites.net
-
-  azureSubscription: sekretar-azure
-  webAppName: sekretar-prod
 
 stages:
   - stage: Build
@@ -99,35 +95,3 @@ stages:
 
           - publish: frontend/dist
             artifact: web
-
-  - stage: Deploy
-    dependsOn: Build
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
-    jobs:
-      # A deployment job against an environment, so a run on main shows up under Environments
-      # with its history — and an approval can be added there later without touching this file.
-      - deployment: Production
-        environment: production
-        pool:
-          vmImage: ubuntu-latest
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - task: AzureWebApp@1
-                  displayName: API → App Service
-                  inputs:
-                    azureSubscription: $(azureSubscription)
-                    appType: webAppLinux
-                    appName: $(webAppName)
-                    package: $(Pipeline.Workspace)/api
-                    runtimeStack: DOTNETCORE|10.0
-                    startUpCommand: dotnet Secretary.Api.dll
-
-                - task: AzureStaticWebApp@0
-                  displayName: Frontend → Static Web App
-                  inputs:
-                    workingDirectory: $(Pipeline.Workspace)/web
-                    app_location: /
-                    skip_app_build: true
-                    azure_static_web_apps_api_token: $(SWA_DEPLOYMENT_TOKEN)
