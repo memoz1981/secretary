@@ -40,17 +40,16 @@ export type CallPipeline =
   | "OpenAiRealtime_2_1"
   | "GeminiLive";
 
-/** The pipelines this front end offers and reports on.
+/** The pipelines this front end offers and reports on. The first is the default.
  *
- * ⚠ Gemini only. OpenAI realtime is still built, still priced, still dialable by the API and
- * still recorded on every call that used it — this list is the front end's opinion, not the
- * product's capability. It came out because it is not going to be used: a picker with one real
- * option and one nobody chooses is a decision presented as a question, and a spend table
- * comparing one provider against an empty column says nothing.
+ * Both again. OpenAI realtime was taken out on 2026-10-11 as an option nobody chose; it came
+ * back so the two can be compared on the same call, and because it is still the best of the two
+ * at Azerbaijani. Gemini stays first, so a caller who picks nothing gets the cheaper one.
  *
- * Putting it back is this array. Nothing in the backend was touched, so historical OpenAI calls
- * keep their pipeline, their model name and their cost, and reappear the moment it returns. */
-export const CALL_PIPELINES: CallPipeline[] = ["GeminiLive"];
+ * The picker, the call-log filter and the spend-by-pipeline table all read this array and
+ * appear only while it has more than one entry. Feedback is Gemini-only by design and has its
+ * own call page, so it is unaffected. */
+export const CALL_PIPELINES: CallPipeline[] = ["GeminiLive", "OpenAiRealtime_2_1"];
 
 // ---- Auth ----
 export interface LoginRequest {
