@@ -8,6 +8,9 @@ using OpenAI;
 using OpenAI.Realtime;
 using Secretary.Voice.Abstractions;
 
+// Microsoft.Extensions.AI 10 ships realtime types of its own; this session speaks the OpenAI SDK's.
+using RealtimeResponseStatus = OpenAI.Realtime.RealtimeResponseStatus;
+
 namespace Secretary.Voice.OpenAi;
 
 /// <summary>One persistent session against OpenAI's Realtime API, for the lifetime of a single
