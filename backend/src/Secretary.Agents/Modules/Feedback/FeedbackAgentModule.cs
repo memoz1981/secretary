@@ -16,8 +16,8 @@ namespace Secretary.Agents;
 /// tools, no confirmation ladder, and the subject arrives in the instructions rather than through
 /// a tool call.
 ///
-/// ⚠ Gemini only, enforced where the call is accepted rather than only hidden in the picker. The
-/// instruction file exists for that provider alone.</summary>
+/// Any pipeline, like the other two: Feedback.gemini.md for Gemini, Feedback.openai.md for
+/// OpenAI and for Voice Live (gpt-realtime underneath).</summary>
 public sealed class FeedbackAgentModule : IAgentModule
 {
     private readonly FeedbackTools _feedbackTools;
@@ -38,10 +38,6 @@ public sealed class FeedbackAgentModule : IAgentModule
     public Module Key => Module.Feedback;
 
     public string InstructionName => "Feedback";
-
-    /// <summary>Gemini alone. There is one instruction file and it is written for this model —
-    /// see IAgentModule.SupportedPipelines for why there is no fallback.</summary>
-    public IReadOnlyCollection<CallPipeline>? SupportedPipelines => [CallPipeline.GeminiLive];
 
     /// <summary>The only module that needs it. Open answers are the caller's own words, and
     /// without the transcript there is nothing to record — see IAgentModule.</summary>

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { AppShell } from "@/shared/components/AppShell";
-import { Card } from "@/shared/components/Card";
+import { AgentCard } from "@/shared/components/AgentCard";
 import { SelectField, TextField } from "@/shared/components/FormControls";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { useApiData } from "@/shared/lib/useApiData";
@@ -11,6 +11,8 @@ import { getSurveys, queueFeedbackCall } from "@/modules/feedback/api/feedback";
 import { formatAzPhone, isValidAzPhone, toApiPhone } from "@/modules/feedback/api/phone";
 import { LiveVoiceCall } from "@/shared/lib/liveVoiceCall";
 import { CallButton } from "@/shared/components/CallButton";
+import { CallChoiceControls } from "@/shared/components/CallChoiceControls";
+import { CALL_CHOICES, speechFor } from "@/shared/lib/pipelines";
 
 type Status = "idle" | "queueing" | "connecting" | "inCall" | "ended";
 
@@ -40,6 +42,9 @@ export function NewFeedbackCallPage() {
   const [call, setCall] = useState<LiveVoiceCall | null>(null);
   const [queued, setQueued] = useState<{ id: number; personName: string } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // Gemini first here, not the list's first entry: it is the pipeline this module was tuned on.
+  const [choice, setChoice] = useState(CALL_CHOICES.find((c) => c.pipeline === "GeminiLive") ?? CALL_CHOICES[0]);
+  const [rate, setRate] = useState(1);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -71,11 +76,11 @@ export function NewFeedbackCallPage() {
           onStatus: (live) =>
             setStatus(live === "in-call" ? "inCall" : live === "connecting" ? "connecting" : "ended"),
         },
-        // Gemini only, and the server refuses anything else for this module rather than
-        // trusting the picker — there is one instruction file and it is written for this model.
-        "GeminiLive",
+        choice.pipeline,
         "Feedback",
         created.id,
+        speechFor(choice, rate),
+        choice.persona.name,
       );
 
       setCall(session);
@@ -96,11 +101,13 @@ export function NewFeedbackCallPage() {
 
   return (
     <AppShell {...shell}>
-      <h1 className="page-title">{t("newFeedbackCall")}</h1>
-      <div className="subtitle">{t("newFeedbackCallSubtitle")}</div>
+      {/* The same call page as Randevu and Sifariş: the operator in the corner, the controls
+          centred in one column. Who to ring comes first, because the call is queued against
+          them before it is dialled; then the button; then the operator and speed. */}
+      <div className="call-layout call-layout--paired">
+        <AgentCard choice={choice} />
 
-      <Card>
-        <form ref={formRef} onSubmit={handleSubmit}>
+        <form ref={formRef} onSubmit={handleSubmit} className="call-controls">
           <SelectField
             label={t("questionnaire")}
             value={surveyId}
@@ -128,35 +135,39 @@ export function NewFeedbackCallPage() {
             disabled={busy}
           />
 
-          {/* The same round button the demo Call page uses — one control for "place a call",
-              wherever a call is placed from. */}
-          <div className="call-controls" style={{ marginTop: "var(--space-5)" }}>
-            <CallButton
-              inCall={status === "inCall"}
-              connecting={status === "connecting" || status === "queueing"}
-              onDial={() => formRef.current?.requestSubmit()}
-              onHangUp={hangUp}
-              dialLabel={t("makeCall")}
-              hangUpLabel={t("hangUp")}
-              disabled={options.length === 0}
-            />
+          <CallButton
+            inCall={status === "inCall"}
+            connecting={status === "connecting" || status === "queueing"}
+            onDial={() => formRef.current?.requestSubmit()}
+            onHangUp={hangUp}
+            dialLabel={t("makeCall")}
+            hangUpLabel={t("hangUp")}
+            disabled={options.length === 0}
+          />
+          {/* As on the other call pages, only once a call is placed. */}
+          {status !== "idle" && (
             <div className="call-status">
               {status === "inCall"
                 ? t("callInProgressWith").replace("{name}", queued?.personName ?? "")
-                : status === "connecting" || status === "queueing"
-                  ? t("connecting")
-                  : status === "ended"
-                    ? t("callEndedSeeCalls")
-                    : t("makeCall")}
+                : status === "ended"
+                  ? t("callEndedSeeCalls")
+                  : t("connecting")}
             </div>
-          </div>
+          )}
+          {options.length === 0 && surveys.status === "success" && (
+            <div className="note">{t("needAQuestionnaireFirst")}</div>
+          )}
+
+          <CallChoiceControls
+            choice={choice}
+            onChoiceChange={setChoice}
+            rate={rate}
+            onRateChange={setRate}
+            disabled={busy}
+            byPersona
+          />
         </form>
-
-        {options.length === 0 && surveys.status === "success" && (
-          <div className="note">{t("needAQuestionnaireFirst")}</div>
-        )}
-
-      </Card>
+      </div>
     </AppShell>
   );
 }

@@ -20,18 +20,24 @@ public sealed class AgentInstructionContext
     /// worked, which is why nobody looked.</summary>
     private const string BusinessNamePlaceholder = "[tenant business name]";
 
+    /// <summary>Where the agent's own name belongs: the operator chosen for this call.</summary>
+    private const string AgentNamePlaceholder = "[agent name]";
+
     private static readonly LocalDateTimePattern LocalPattern =
         LocalDateTimePattern.CreateWithInvariantCulture("ddd yyyy-MM-dd HH:mm");
 
     private readonly IClock _clock;
     private readonly IUnitOfWork _uow;
     private readonly ICurrentTenantProvider _currentTenant;
+    private readonly CallAgentPersona _persona;
 
-    public AgentInstructionContext(IClock clock, IUnitOfWork uow, ICurrentTenantProvider currentTenant)
+    public AgentInstructionContext(
+        IClock clock, IUnitOfWork uow, ICurrentTenantProvider currentTenant, CallAgentPersona persona)
     {
         _clock = clock;
         _uow = uow;
         _currentTenant = currentTenant;
+        _persona = persona;
     }
 
     /// <summary>One complete instruction file per provider, not a shared file with per-provider
@@ -50,7 +56,8 @@ public sealed class AgentInstructionContext
         var local = _clock.GetCurrentInstant().InZone(AzerbaijanTime.Zone).LocalDateTime;
         var instructions = InstructionLoader.Load($"{instructionName}.{providerKey}");
 
-        return WithBusinessName(instructions, await BusinessNameAsync(cancellationToken)) +
+        return WithAgentName(
+                   WithBusinessName(instructions, await BusinessNameAsync(cancellationToken)), _persona.Name) +
                "\n\n## Right now\n\n" +
                $"- The current date and time is {LocalPattern.Format(local)} (Azerbaijan time).\n" +
                "- Every time you hear, say, pass to a tool, or read from a tool result is Azerbaijan " +
@@ -73,6 +80,10 @@ public sealed class AgentInstructionContext
                   + "use a product, service or questionnaire name in its place)"
                 : businessName.Trim(),
             StringComparison.Ordinal);
+
+    /// <summary>Substitutes the agent's name — always one, the default when the page chose none.</summary>
+    internal static string WithAgentName(string instructions, string agentName)
+        => instructions.Replace(AgentNamePlaceholder, agentName, StringComparison.Ordinal);
 
     private async Task<string?> BusinessNameAsync(CancellationToken cancellationToken)
     {

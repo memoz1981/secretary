@@ -419,6 +419,25 @@ button.link.danger { color: var(--color-critical); }
 .call-status { font-size: var(--text-md); font-weight: 600; text-align: center; }
 .call-hint { font-size: var(--text-sm); color: var(--color-muted); max-width: 380px; text-align: center; margin: 0; }
 
+/* Named operators (Randevu first): the avatar stays in the corner, the controls stay centred and
+   share one width — operator, speed and the text under the button line up as a column. The card
+   is wider, for the engine lines under the name. */
+.call-layout--paired .agent-card { width: 260px; }
+.call-layout--paired .call-controls { width: 340px; gap: var(--space-4); }
+.call-layout--paired .call-controls .filter-field { width: 100%; }
+.call-layout--paired .call-controls .filter-field > .label { font-size: var(--text-sm); }
+.call-layout--paired .call-controls select { width: 100%; font-size: var(--text-md); padding: var(--space-3); }
+.call-layout--paired .call-controls input[type="range"] { width: 100%; height: 28px; }
+.call-layout--paired .call-status,
+.call-layout--paired .call-hint { width: 100%; max-width: none; }
+/* What is really behind the name: source, model, voice — small, so it informs without
+   competing with the name. Voice names are long and unbroken, hence the anywhere-wrap. */
+.agent-engine {
+  margin-top: var(--space-2); text-align: center; width: 100%;
+  font-size: var(--text-xs); color: var(--color-muted); font-family: var(--font-mono);
+  overflow-wrap: anywhere; line-height: 1.5;
+}
+
 /* ---- Landing page (public) ----
    The only page outside the app shell: full-bleed header and footer with a centred column
    between them. Built entirely on tokens, so it follows whichever of the five themes the
@@ -842,3 +861,9 @@ button.link.danger { color: var(--color-critical); }
 .question-panel:first-of-type { border-top: none; }
 .question-panel h3 { font-size: var(--text-md); margin: 0 0 var(--space-1); }
 .question-panel .meta { color: var(--color-muted); font-size: var(--text-xs); margin-bottom: var(--space-3); }
+
+/* The Feedback call page puts who-to-ring fields in the same column, at the column's width. */
+.call-layout--paired .call-controls > .form-row,
+.call-layout--paired .call-controls > .note { width: 100%; margin: 0; }
+.call-layout--paired .call-controls > .form-row select,
+.call-layout--paired .call-controls > .form-row input { width: 100%; }

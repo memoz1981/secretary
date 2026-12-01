@@ -20,3 +20,10 @@ public sealed class OpenAiRealtimeOptions
     /// <summary>OpenAI's recommended sample rate for Realtime API PCM16 audio.</summary>
     public int SampleRateHz { get; set; } = 24000;
 }
+
+/// <summary>What the caller chose on the Call page for this one call: the speaking speed, already
+/// clamped by the live-call endpoint. Scoped to the request; empty means OpenAI's own 1.0.</summary>
+public sealed class OpenAiCallChoice
+{
+    public double? Rate { get; set; }
+}

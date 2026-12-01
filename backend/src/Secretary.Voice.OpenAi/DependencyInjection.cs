@@ -14,6 +14,9 @@ public static class OpenAiVoiceServiceCollectionExtensions
         // Transient: a fresh WebSocket session per live call, never reused across calls.
         services.AddTransient<OpenAiRealtimeSession>();
 
+        // Per request: the live-call endpoint writes the caller's speed, the session reads it.
+        services.AddScoped<OpenAiCallChoice>();
+
         // Scoped, not singleton: the session it builds depends on the request-scoped toolset,
         // and resolving that from the root provider throws.
         services.AddScoped<IRealtimeSessionFactory, OpenAiRealtimeSessionFactory>();

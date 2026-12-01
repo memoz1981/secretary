@@ -37,6 +37,9 @@ public sealed class LiveVoiceCallOrchestrator
     private readonly IClock _clock;
     private readonly ILogger<LiveVoiceCallOrchestrator> _logger;
 
+    /// <summary>Who the agent is on this call — the name the transcript files its lines under.</summary>
+    private readonly CallAgentPersona _persona;
+
     /// <summary>Assigned at the top of RunAsync, once the pipeline says which provider answers.
     /// Not injected, because which implementation is wanted is a per-call decision.</summary>
     private IRealtimeSession _realtimeSession = null!;
@@ -45,8 +48,9 @@ public sealed class LiveVoiceCallOrchestrator
         RealtimeSessionResolver sessionResolver, RealtimeToolInvoker toolInvoker,
         AgentInstructionContext instructionContext, AgentModuleRegistry agentModules,
         ICurrentTenantModules modules, CallerSpeech callerSpeech, IClock clock,
-        ILogger<LiveVoiceCallOrchestrator> logger)
+        CallAgentPersona persona, ILogger<LiveVoiceCallOrchestrator> logger)
     {
+        _persona = persona;
         _callerSpeech = callerSpeech;
         _sessionResolver = sessionResolver;
         _toolInvoker = toolInvoker;
@@ -155,14 +159,13 @@ public sealed class LiveVoiceCallOrchestrator
         }
 
         var said = _agentSaid.ToString();
-        _callerLines.Add(TranscriptLine(_agentStartedSpeakingAt ?? _clock.GetCurrentInstant(), Agent, said));
-        _logger.LogInformation("Lamiya said: {Transcript}", said);
+        _callerLines.Add(TranscriptLine(_agentStartedSpeakingAt ?? _clock.GetCurrentInstant(), _persona.Name, said));
+        _logger.LogInformation("{Agent} said: {Transcript}", _persona.Name, said);
         _agentSaid.Clear();
         _agentStartedSpeakingAt = null;
     }
 
     private const string Caller = "Müştəri";
-    private const string Agent = "Lamiya";
 
     /// <summary>One line: the clock time, who was speaking, and what they said.
     ///

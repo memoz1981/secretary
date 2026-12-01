@@ -310,6 +310,27 @@ app.MapMethods("/voice/live-call", new[] { HttpMethods.Get, HttpMethods.Connect 
         }
     }
 
+    // ?agent= is the operator chosen on the Call page — the name the agent answers as. Checked
+    // to be a plain name, because it goes into the instructions; anything else is refused.
+    var agentName = context.Request.Query["agent"].ToString();
+    if (!string.IsNullOrWhiteSpace(agentName)
+        && !context.RequestServices.GetRequiredService<CallAgentPersona>().TrySet(agentName))
+    {
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await context.Response.WriteAsync("The agent name must be 2–24 letters.");
+        return;
+    }
+
+    // OpenAI takes a speaking speed too (0.25–1.5 on its side), held to the same 0.5–1.5 as Voice
+    // Live so the Call page's one slider means the same on both. Gemini Live has no such setting.
+    if (requested.Pipeline == CallPipeline.OpenAiRealtime_2_1
+        && double.TryParse(
+            context.Request.Query["rate"], NumberStyles.Float, CultureInfo.InvariantCulture, out var openAiRate))
+    {
+        context.RequestServices.GetRequiredService<OpenAiCallChoice>().Rate =
+            Math.Clamp(openAiRate, VoiceLiveOptions.MinRate, VoiceLiveOptions.MaxRate);
+    }
+
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
 
     var orchestrator = context.RequestServices.GetRequiredService<LiveVoiceCallOrchestrator>();

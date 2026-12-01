@@ -91,8 +91,11 @@ export class LiveVoiceCall {
      *  dials. Feedback is the only one so far: the row exists before the call, and the agent is
      *  handed its id rather than working out who it is talking to. */
     private readonly callId: number | null = null,
-    /** Voice Live only: which Azure voice, and how fast it speaks (0.5–1.5). */
-    private readonly voiceLive: { voice: string; rate: number } | null = null,
+    /** How fast the agent speaks (0.5–1.5), and on Voice Live which Azure voice. Null for a
+     *  pipeline with no such setting (Gemini). */
+    private readonly speech: { voice?: string; rate: number } | null = null,
+    /** The operator chosen on the page — the name the agent answers as. */
+    private readonly agentName: string | null = null,
   ) {
     this.profile = PIPELINES[pipeline];
   }
@@ -120,9 +123,9 @@ export class LiveVoiceCall {
     const socket = new WebSocket(
       `${wsBaseUrl}/voice/live-call?pipeline=${this.pipeline}&module=${this.module}` +
         (this.callId === null ? "" : `&callId=${this.callId}`) +
-        (this.voiceLive === null
-          ? ""
-          : `&voice=${encodeURIComponent(this.voiceLive.voice)}&rate=${this.voiceLive.rate}`) +
+        (this.speech?.voice ? `&voice=${encodeURIComponent(this.speech.voice)}` : "") +
+        (this.speech === null ? "" : `&rate=${this.speech.rate}`) +
+        (this.agentName === null ? "" : `&agent=${encodeURIComponent(this.agentName)}`) +
         `&access_token=${encodeURIComponent(this.token)}`,
     );
     socket.binaryType = "arraybuffer";

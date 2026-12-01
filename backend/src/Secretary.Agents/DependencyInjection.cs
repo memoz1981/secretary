@@ -50,6 +50,7 @@ public static class AgentsServiceCollectionExtensions
         services.AddScoped<AgentModuleRegistry>();
 
         services.AddScoped<AgentInstructionContext>();
+        services.AddScoped<CallAgentPersona>();
         services.AddScoped<PhoneAgentConversationService>();
 
         // Provider-neutral: running a tool and adding up tokens are the same whichever model

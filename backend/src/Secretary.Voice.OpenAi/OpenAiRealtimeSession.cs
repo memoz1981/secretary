@@ -34,11 +34,14 @@ public sealed class OpenAiRealtimeSession : IRealtimeSession
     // which language it was mid-conversation in once a corrupted turn came through.
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly ILogger<OpenAiRealtimeSession> _logger;
+    private readonly OpenAiCallChoice _choice;
     private RealtimeSessionClient? _session;
 
-    public OpenAiRealtimeSession(IOptions<OpenAiRealtimeOptions> options, ILogger<OpenAiRealtimeSession> logger)
+    public OpenAiRealtimeSession(
+        IOptions<OpenAiRealtimeOptions> options, OpenAiCallChoice choice, ILogger<OpenAiRealtimeSession> logger)
     {
         _options = options.Value;
+        _choice = choice;
         _logger = logger;
     }
 
@@ -119,6 +122,9 @@ public sealed class OpenAiRealtimeSession : IRealtimeSession
                 OutputAudioOptions = new RealtimeConversationSessionOutputAudioOptions
                 {
                     Voice = RealtimeVoice.Marin,
+
+                    // The Call page's speed, when one was chosen; OpenAI's own 1.0 otherwise.
+                    Speed = _choice.Rate is { } rate ? (float)rate : null,
                 },
             },
             OutputModalities = { RealtimeOutputModality.Audio },
