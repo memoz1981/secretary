@@ -42,6 +42,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<DashboardService>();
         services.AddScoped<TenantModuleService>();
         services.AddScoped<BusinessHoursService>();
+        services.AddScoped<ContactRequestService>();
         services.AddScoped<CustomerIdentityService>();
         services.AddScoped<OrderService>();
         services.AddScoped<OrderDashboardService>();

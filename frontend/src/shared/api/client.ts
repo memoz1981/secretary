@@ -118,7 +118,10 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     return undefined as T;
   }
 
-  return (await response.json()) as T;
+  // A 202 Accepted (the contact form) has no body either, and response.json() throws on an
+  // empty one, which turned a saved request into a "couldn't send" message.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** Builds a query string from a plain object, skipping null/undefined values. */

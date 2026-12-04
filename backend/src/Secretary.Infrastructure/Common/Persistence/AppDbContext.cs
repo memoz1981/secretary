@@ -26,6 +26,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<Escalation> Escalations => Set<Escalation>();
     public DbSet<TenantModule> TenantModules => Set<TenantModule>();
     public DbSet<BusinessHours> BusinessHours => Set<BusinessHours>();
+    public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
 
     // Orders module.
     public DbSet<OrderSettings> OrderSettings => Set<OrderSettings>();

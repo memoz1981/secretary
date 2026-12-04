@@ -9,6 +9,7 @@ import { CreateTenantPage } from "@/pages/CreateTenant";
 import { TenantDetailPage } from "@/pages/TenantDetail";
 import { AdminPage } from "@/pages/Admin";
 import { TenantDashboardPage } from "@/pages/TenantDashboard";
+import { ContactRequestsPage } from "@/pages/ContactRequests";
 import { MODULE_REGISTRY } from "@/modules/registry";
 import { ModuleOverlays } from "@/modules/ModuleOverlays";
 
@@ -63,6 +64,15 @@ export function App() {
           element={
             <RequireRole roles={["PlatformAdmin"]}>
               <TenantDashboardPage />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/admin/contact-requests"
+          element={
+            <RequireRole roles={["PlatformAdmin"]}>
+              <ContactRequestsPage />
             </RequireRole>
           }
         />

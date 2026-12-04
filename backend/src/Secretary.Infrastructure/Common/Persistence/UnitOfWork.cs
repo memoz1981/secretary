@@ -19,6 +19,7 @@ internal sealed class UnitOfWork : IUnitOfWork
         IEscalationRepository escalations,
         ITenantModuleRepository tenantModules,
         IBusinessHoursRepository businessHours,
+        IContactRequestRepository contactRequests,
         IMeasurementUnitRepository units,
         IProductRepository products,
         ICustomerRepository customers,
@@ -56,6 +57,7 @@ internal sealed class UnitOfWork : IUnitOfWork
         Escalations = escalations;
         TenantModules = tenantModules;
         BusinessHours = businessHours;
+        ContactRequests = contactRequests;
     }
 
     public ITenantRepository Tenants { get; }
@@ -69,6 +71,7 @@ internal sealed class UnitOfWork : IUnitOfWork
     public IEscalationRepository Escalations { get; }
     public ITenantModuleRepository TenantModules { get; }
     public IBusinessHoursRepository BusinessHours { get; }
+    public IContactRequestRepository ContactRequests { get; }
     public IMeasurementUnitRepository Units { get; }
     public IProductRepository Products { get; }
     public ICustomerRepository Customers { get; }

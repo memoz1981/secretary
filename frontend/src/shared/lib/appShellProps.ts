@@ -35,7 +35,7 @@ export function useBusinessShell() {
   };
 }
 
-/** Same idea for the platform-admin pages (Tenant List/Create/Detail) — a fixed single-item
+/** Same idea for the platform-admin pages (tenants and contact requests) — a fixed
  * nav, so no need to thread `role` through. */
 export function usePlatformAdminShell() {
   const { me } = useAuth();
@@ -45,6 +45,9 @@ export function usePlatformAdminShell() {
     brand: t("brandPlatform"),
     domainLabel: t("rolePlatformAdmin"),
     whoText: me ? `${me.name} · ${t("rolePlatformAdmin")}` : t("signedInAsProductOwner"),
-    navItems: [{ label: t("navTenants"), to: "/admin/tenants" }],
+    navItems: [
+      { label: t("navTenants"), to: "/admin/tenants" },
+      { label: t("navContactRequests"), to: "/admin/contact-requests" },
+    ],
   };
 }

@@ -5,6 +5,9 @@ import { Card } from "@/shared/components/Card";
 import { Pill } from "@/shared/components/Pill";
 import { ThemeSelect } from "@/shared/components/ThemeSelect";
 import { LanguageSwitch } from "@/shared/components/LanguageSwitch";
+import { ContactForm } from "@/shared/components/ContactForm";
+import { WhatsAppLink } from "@/shared/components/WhatsAppLink";
+import { CONTACT_EMAIL, WHATSAPP_LOCAL, WHATSAPP_NUMBER } from "@/shared/lib/contact";
 import { useLanguage } from "@/shared/i18n/LanguageContext";
 import type { TranslationKey } from "@/shared/i18n/translations";
 
@@ -68,6 +71,7 @@ export function LandingPage() {
         <div className="landing-controls">
           <ThemeSelect className="theme-select" />
           <LanguageSwitch />
+          <WhatsAppLink label={WHATSAPP_LOCAL} className="btn whatsapp-btn" />
           <Link to="/login" className="btn">
             {t("signIn")}
           </Link>
@@ -75,9 +79,18 @@ export function LandingPage() {
       </header>
 
       <main className="landing-main">
-        <section className="hero">
-          <p className="hero-motto">{t("landingMotto")}</p>
-          <h1>{t("landingHeroTitle")}</h1>
+        {/* The pitch on the left, the way to act on it on the right — the form is the first thing
+            a visitor can do, so it sits beside the headline rather than at the end of the page. */}
+        <section className="hero hero--split">
+          <div className="hero-text">
+            <p className="hero-motto">{t("landingMotto")}</p>
+            <h1>{t("landingHeroTitle")}</h1>
+          </div>
+          <Card className="hero-contact">
+            <h2>{t("contactFormTitle")}</h2>
+            <p className="sub">{t("contactFormLead")}</p>
+            <ContactForm />
+          </Card>
         </section>
 
         <section className="landing-section">
@@ -126,10 +139,18 @@ export function LandingPage() {
         </section>
       </main>
 
+      {/* Phones only: the header has no room for WhatsApp there, so it floats in the corner
+          instead — one thumb away wherever the visitor has scrolled. */}
+      <WhatsAppLink label={t("landingWhatsApp")} className="whatsapp-float" />
+
       <footer className="landing-footer">
         <div className="landing-footer-brand">
           <Logo size={24} />
           <span>{t("landingFooterTagline")}</span>
+        </div>
+        <div className="landing-footer-contact">
+          <WhatsAppLink label={WHATSAPP_NUMBER} />
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </div>
         <span>
           © {new Date().getFullYear()} sekretar.az · {t("landingFooterRights")}

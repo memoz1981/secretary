@@ -7,6 +7,7 @@ using Secretary.Api.BackgroundServices;
 using Secretary.Api.Hubs;
 using Secretary.Api.Middleware;
 using Secretary.Api.ModelBinding;
+using Secretary.Api.RateLimiting;
 using Secretary.Api.Serialization;
 using Secretary.Api.Scheduling;
 using Secretary.Api.Startup;
@@ -160,6 +161,9 @@ builder.Services
 builder.Services.AddAuthorization(options => options.AddModulePolicies());
 builder.Services.AddScoped<IAuthorizationHandler, ModuleAuthorizationHandler>();
 
+// The landing page's contact form — the only anonymous write. See ContactRateLimiting.
+builder.Services.AddContactRateLimiting();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -195,6 +199,7 @@ app.UseCors(FrontendCorsPolicy);
 app.UseWebSockets();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.MapHub<EscalationHub>("/hubs/escalations");
 

@@ -182,7 +182,7 @@ h1.page-title { font-size: var(--text-xl); margin-bottom: var(--space-1); }
 
 input[type="text"], input[type="password"], input[type="email"], input[type="date"],
 input[type="time"], input[type="number"], input[type="search"], input[type="tel"],
-input:not([type]), select, textarea {
+input:not([type]), input[type="text"], input[type="email"], input[type="tel"], select, textarea {
   width: 100%;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -514,11 +514,53 @@ button.link.danger { color: var(--color-critical); }
 }
 .landing-footer-brand { display: flex; align-items: center; gap: var(--space-3); }
 
+/* The hero is split: the pitch on the left, the contact form on the right, so the way to act
+   on the page is on screen before any scrolling. */
+.hero--split {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-7); align-items: center; text-align: left; padding: var(--space-8) 0;
+}
+.hero--split h1 { margin: 0; max-width: 18ch; }
+/* The form card stays light in every theme, dark ones included, so it stands out as the one
+   thing on the page to fill in. The light theme's tokens are set on the card itself, and the
+   inputs, labels and button inside pick them up. */
+.hero-contact {
+  color-scheme: light;
+  --color-ink: #241f18; --color-muted: #6b6558; --color-surface: #ffffff;
+  --color-surface-sunken: #f1ede5; --color-border: #ded7cd; --color-critical: #a8402f;
+  background: #ffffff; color: var(--color-ink);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+}
+.hero-contact h2 { font-size: var(--text-lg); margin: 0 0 var(--space-1); }
+.hero-contact > .sub { margin: 0 0 var(--space-4); font-size: var(--text-sm); }
+.contact-label { display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-1); }
+.contact-form > input { width: 100%; margin-bottom: var(--space-3); }
+/* Phone: [country +code] [number]. The country keeps its width; the number takes the rest. */
+.contact-phone { display: flex; gap: var(--space-2); }
+.contact-phone .contact-country { width: auto; flex: none; max-width: 55%; }
+.contact-phone .contact-number { flex: 1; min-width: 0; }
+.contact-form .field-error { margin-top: var(--space-2); }
+.contact-submit { width: 100%; margin-top: var(--space-4); }
+.contact-sent { font-size: var(--text-md); padding: var(--space-3) 0; }
+/* The honeypot: off screen rather than display:none, which some bots know to skip. */
+.contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* WhatsApp in its own green wherever it appears, so it reads as WhatsApp before the label is
+   read. The header button keeps .btn's shape. */
+.whatsapp-link { display: inline-flex; align-items: center; gap: var(--space-2); color: #128c4a; text-decoration: none; font-weight: 600; }
+.whatsapp-link:hover { text-decoration: underline; }
+.btn.whatsapp-btn { background: #25d366; border-color: #25d366; color: #fff; }
+.btn.whatsapp-btn:hover { background: #1ebe5a; border-color: #1ebe5a; text-decoration: none; }
+.whatsapp-float { display: none; }
+.landing-footer-contact { display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; }
+.landing-footer-contact a:not(.whatsapp-link) { color: inherit; }
+
 @media (max-width: 1000px) {
   .card-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {
   .card-grid { grid-template-columns: 1fr; }
+  .hero--split { grid-template-columns: 1fr; gap: var(--space-6); padding: var(--space-6) 0; }
   .hero { padding: var(--space-7) 0; }
   .hero h1 { font-size: 30px; }
   .landing-main { padding: var(--space-6) var(--space-4) var(--space-8); }
@@ -528,6 +570,14 @@ button.link.danger { color: var(--color-critical); }
 @media (max-width: 560px) {
   .logo-text { font-size: var(--text-md); }
   .landing-controls .theme-select { display: none; }
+  .btn.whatsapp-btn { display: none; }
+  .whatsapp-float {
+    display: inline-flex; position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 30;
+    width: 56px; height: 56px; border-radius: 50%; justify-content: center;
+    background: #25d366; color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+  }
+  .whatsapp-float span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .whatsapp-float svg { width: 28px; height: 28px; }
 }
 
 /* ---- Field grid (detail pages) ---- */
@@ -867,3 +917,13 @@ button.link.danger { color: var(--color-critical); }
 .call-layout--paired .call-controls > .note { width: 100%; margin: 0; }
 .call-layout--paired .call-controls > .form-row select,
 .call-layout--paired .call-controls > .form-row input { width: 100%; }
+
+/* ---- Demo requests: actions and notes ---- */
+.contact-actions { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+.note-form { margin-bottom: var(--space-4); }
+.note-form .contact-actions { justify-content: flex-start; margin-top: var(--space-3); }
+.note-list { list-style: none; margin: 0; padding: 0; }
+.note-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.note-list li:last-child { border-bottom: 0; }
+.note-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-muted); }
+.note-list p { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

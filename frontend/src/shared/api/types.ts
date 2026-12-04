@@ -779,3 +779,32 @@ export interface FeedbackDashboardResponse {
    *  the call detail page instead. */
   results: QuestionResult[];
 }
+
+/** The landing page's demo form: an email address, a phone number in international form
+ *  ("+994 55 2505832"), or both. `website` is a honeypot: hidden from people, so only a bot
+ *  fills it in. Mirrors Application/Common/Dtos/ContactRequestDtos.cs. */
+export interface SubmitContactRequest {
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+}
+
+export type LeadStatus = "Open" | "InProgress" | "Closed";
+
+export interface ContactRequestNote {
+  id: number;
+  /** The status the note left the request in. */
+  status: LeadStatus;
+  text: string;
+  createdAt: string;
+}
+
+/** At least one of phone and email is set. Notes oldest first. */
+export interface ContactRequestResponse {
+  id: number;
+  phone: string | null;
+  email: string | null;
+  createdAt: string;
+  status: LeadStatus;
+  notes: ContactRequestNote[];
+}

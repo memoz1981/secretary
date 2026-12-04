@@ -14,6 +14,9 @@ public interface IUnitOfWork
     ITenantModuleRepository TenantModules { get; }
     IBusinessHoursRepository BusinessHours { get; }
 
+    /// <summary>Requests from the landing page. Platform-level, not tenant data.</summary>
+    IContactRequestRepository ContactRequests { get; }
+
     // Orders module.
     IMeasurementUnitRepository Units { get; }
     IProductRepository Products { get; }
